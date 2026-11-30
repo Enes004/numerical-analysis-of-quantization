@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="920" viewBox="0 0 760 920">
+  <defs>
+    <filter id="shadow" x="-5%" y="-8%" width="110%" height="122%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1.5 L 10.5 6 L 1 10.5 z" fill="#334155"/>
+    </marker>
+    <style>
+      text { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="760" height="920" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="380" y="38" text-anchor="middle" fill="#0F172A" font-size="19" font-weight="700">Akış Diyagramı A — Nicemleme ve Hata Ölçümü</text>
+  <text x="380" y="60" text-anchor="middle" fill="#64748B" font-size="12.5">Deney A1 (Monte Carlo) ve Deney A2 (YOLO26n Conv Ağırlıkları)</text>
+
+  <!-- Arrows -->
+  <g stroke="#334155" stroke-width="2.2" fill="none" marker-end="url(#arrow)">
+    <line x1="380" y1="126" x2="380" y2="158"/>
+    <line x1="380" y1="224" x2="380" y2="256"/>
+    <line x1="380" y1="322" x2="380" y2="354"/>
+    <line x1="380" y1="422" x2="380" y2="454"/>
+    <line x1="380" y1="520" x2="380" y2="552"/>
+    <line x1="380" y1="618" x2="380" y2="650"/>
+    <line x1="380" y1="718" x2="380" y2="750"/>
+    <line x1="380" y1="816" x2="380" y2="848"/>
+  </g>
+
+  <!-- 1. Start -->
+  <g filter="url(#shadow)">
+    <rect x="260" y="80" width="240" height="46" rx="23" fill="#0284C7"/>
+    <text x="380" y="109" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Başla</text>
+  </g>
+
+  <!-- 2. Input -->
+  <g filter="url(#shadow)">
+    <rect x="65" y="160" width="630" height="64" rx="10" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.8"/>
+    <text x="380" y="187" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">1. Girdi Verisini Hazırla (FP64 Referans)</text>
+    <text x="380" y="209" text-anchor="middle" fill="#334155" font-size="12.5">A1: Sentetik Uniform / Gaussian (seed 0–4)  |  A2: YOLO26n FP32 ONNX Conv ağırlıkları</text>
+  </g>
+
+  <!-- 3. Bit & Scale -->
+  <g filter="url(#shadow)">
+    <rect x="65" y="258" width="630" height="64" rx="10" fill="#F8FAFC" stroke="#475569" stroke-width="1.6"/>
+    <text x="380" y="285" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">2. Bit Sayısı (b) ve Ölçek (s) Seç</text>
+    <text x="380" y="307" text-anchor="middle" fill="#334155" font-size="12.5">b ∈ {4, 8}, Q = 2^(b-1) - 1  |  A1: sabit s  |  A2: max-abs s₀ = max(|w|) / Q</text>
+  </g>
+
+  <!-- 4. Quantize -->
+  <g filter="url(#shadow)">
+    <rect x="65" y="356" width="630" height="66" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.8"/>
+    <text x="380" y="383" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">3. Yuvarlama ve Kırpma (Quantize)</text>
+    <text x="380" y="406" text-anchor="middle" fill="#7C2D12" font-size="12.5">q = clip(rint(w / s), -Q, +Q)  ·  kırpma öncesi oran: clipped_code_rate</text>
+  </g>
+
+  <!-- 5. Reconstruct -->
+  <g filter="url(#shadow)">
+    <rect x="65" y="456" width="630" height="64" rx="10" fill="#F8FAFC" stroke="#475569" stroke-width="1.6"/>
+    <text x="380" y="483" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">4. Geri Oluşturma (Dequantize / Reconstruct)</text>
+    <text x="380" y="505" text-anchor="middle" fill="#334155" font-size="12.5">ŵ = s · q   (FP64 simülasyon çıktısı)</text>
+  </g>
+
+  <!-- 6. Compare -->
+  <g filter="url(#shadow)">
+    <rect x="65" y="554" width="630" height="64" rx="10" fill="#F8FAFC" stroke="#475569" stroke-width="1.6"/>
+    <text x="380" y="581" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">5. Hata Vektörünü Hesapla</text>
+    <text x="380" y="603" text-anchor="middle" fill="#334155" font-size="12.5">e = ŵ - w   (FP32 kaynak ile FP64 yeniden oluşturma farkı)</text>
+  </g>
+
+  <!-- 7. Metrics -->
+  <g filter="url(#shadow)">
+    <rect x="65" y="652" width="630" height="66" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+    <text x="380" y="679" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">6. Hata Metriklerini Hesapla</text>
+    <text x="380" y="702" text-anchor="middle" fill="#065F46" font-size="12.5">MSE, MAE, RMSE, Relative L2, SQNR (dB), s²/12 oranı &amp; çoklu seed (mean ± std)</text>
+  </g>
+
+  <!-- 8. Outputs -->
+  <g filter="url(#shadow)">
+    <rect x="65" y="752" width="630" height="64" rx="10" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.6"/>
+    <text x="380" y="779" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">7. CSV Tabloları ve Rapor Grafikleri Üret</text>
+    <text x="380" y="801" text-anchor="middle" fill="#4C1D95" font-size="12.5">monte_carlo.csv, weights_baseline.csv  +  results/figures/*.png</text>
+  </g>
+
+  <!-- 9. End -->
+  <g filter="url(#shadow)">
+    <rect x="260" y="850" width="240" height="46" rx="23" fill="#0F172A"/>
+    <text x="380" y="879" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Bitir</text>
+  </g>
+</svg>
