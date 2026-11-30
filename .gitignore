@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local ONNX/PyTorch model cache (fetched from pinned public CV commit in Colab)
+models/*.onnx
+models/*.pt
