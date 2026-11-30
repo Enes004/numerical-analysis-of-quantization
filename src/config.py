@@ -74,18 +74,24 @@ EXPECTED_CONV_COUNT: int = 102
 SELECTED_LAYERS: dict[str, dict[str, object]] = {
     "first": {
         "index": 0,
+        "one_based_rank": 1,
+        "node_name": "/model.0/conv/Conv",
         "weight_name": "model.0.conv.weight",
         "shape": (16, 3, 3, 3),
         "num_params": 432,
     },
     "middle": {
         "index": 51,
+        "one_based_rank": 52,
+        "node_name": "/model.16/m.0/cv2/conv/Conv",
         "weight_name": "model.16.m.0.cv2.conv.weight",
         "shape": (16, 32, 1, 1),
         "num_params": 512,
     },
     "last": {
         "index": 101,
+        "one_based_rank": 102,
+        "node_name": "/model.23/cv3.2/cv3.2.2/Conv",
         "weight_name": "model.23.cv3.2.2.weight",
         "shape": (3, 80, 1, 1),
         "num_params": 240,
