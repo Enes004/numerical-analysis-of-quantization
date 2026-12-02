@@ -1,8 +1,4 @@
-"""Experiment A1: Monte Carlo verification of s^2/12 and Gaussian/clipping control.
-
-Tests uniform rounding error variance E[e^2] = s^2/12 in the unclipped regime
-and measures how Gaussian distributions with clipping deviate from theory.
-"""
+"""Deney A1: Monte Carlo ile s²/12 teorisini ve Gaussian/clipping etkisini test eder."""
 
 from __future__ import annotations
 
@@ -35,7 +31,7 @@ def _evaluate_sample(
     seed: int,
     sigma: float | None = None,
 ) -> dict[str, object]:
-    """Quantize one synthetic sample vector in FP64 and collect error statistics."""
+    # Tek bir sentetik diziyi quantize edip teorik s²/12 ile kıyaslıyoruz.
     t0 = time.perf_counter()
 
     q_max = max_int_code(bits)
@@ -46,7 +42,7 @@ def _evaluate_sample(
     reconstructed = reconstruct(codes, scale=scale)
     err = reconstructed - weights
 
-    # Two-pass variance (ddof=0) avoids catastrophic cancellation in FP64
+    # Kararsız mean(e²) - mean(e)² yerine iki geçişli np.var (ddof=0) kullanıyoruz.
     empirical_mean = float(np.mean(err))
     empirical_var = float(np.var(err, ddof=0))
     empirical_mse = float(np.mean(err ** 2))
@@ -55,6 +51,7 @@ def _evaluate_sample(
     mse_ratio = empirical_mse / theoretical_mse
     clip_rate = float(np.mean(clipped_mask))
 
+    # Kırpılan ve kırpılmayan örneklerin MSE'sini ayrı tutuyoruz (boş küme varsa NaN).
     clipped_mse = float(np.mean(err[clipped_mask] ** 2)) if np.any(clipped_mask) else float("nan")
     non_clipped_mse = float(np.mean(err[~clipped_mask] ** 2)) if np.any(~clipped_mask) else float("nan")
 
@@ -86,13 +83,13 @@ def run_uniform_experiment(
     seeds: tuple[int, ...] = MC_SEEDS,
     bit_widths: tuple[int, ...] = BIT_WIDTHS,
 ) -> list[dict[str, object]]:
-    """Run Monte Carlo over Uniform(-6.5*s, 6.5*s) (13 full cells, zero clipping)."""
+    # Uniform(-6.5s, 6.5s) tam 13 eksiksiz yuvarlama hücresi kapsar; 4 ve 8 bitte clipping 0'dır.
     rows: list[dict[str, object]] = []
     for scale in scales:
         half_range = 6.5 * scale
         for n_samples in sample_sizes:
             for seed in seeds:
-                # Same draw reused across 4-bit and 8-bit for paired comparison
+                # Eşlenik kıyas için aynı rastgele çekimi hem 4-bit hem 8-bit üzerinde deniyoruz.
                 rng = np.random.default_rng(seed)
                 weights = rng.uniform(-half_range, half_range, size=n_samples)
                 for bits in bit_widths:
@@ -115,7 +112,7 @@ def run_gaussian_control(
     seeds: tuple[int, ...] = MC_SEEDS,
     bit_widths: tuple[int, ...] = BIT_WIDTHS,
 ) -> list[dict[str, object]]:
-    """Run Gaussian + clipping control on identical samples across 4-bit and 8-bit."""
+    # Aynı sabit Gaussian örneklerini 4-bit ve 8-bit'te ölçüp clipping'in s²/12'yi nasıl bozduğunu görüyoruz.
     rows: list[dict[str, object]] = []
     for sigma in sigmas:
         for seed in seeds:
@@ -136,7 +133,7 @@ def run_gaussian_control(
 
 
 def _mean_and_sample_std(values: list[float]) -> tuple[float, float]:
-    """Compute mean and sample std (ddof=1), ignoring NaN entries safely."""
+    # 5 seed üzerinden ortalama ve örneklem standart sapması (ddof=1); NaN değerleri dışarıda bırakıyoruz.
     valid = [v for v in values if math.isfinite(v)]
     if not valid:
         return float("nan"), float("nan")
@@ -147,7 +144,7 @@ def _mean_and_sample_std(values: list[float]) -> tuple[float, float]:
 
 
 def summarize_monte_carlo(rows: list[dict[str, object]]) -> list[dict[str, object]]:
-    """Aggregate seed-level Monte Carlo rows into mean and sample std (ddof=1)."""
+    # Her deney koşulundaki 5 bağımsız seed'i tek özet satırda (mean ± std) topluyoruz.
     grouped: dict[tuple[object, ...], list[dict[str, object]]] = defaultdict(list)
     for row in rows:
         key = (
@@ -192,7 +189,6 @@ def summarize_monte_carlo(rows: list[dict[str, object]]) -> list[dict[str, objec
 
 
 def _write_csv(rows: list[dict[str, object]], output_path: Path) -> Path:
-    """Write a list of flat dictionaries to CSV."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with output_path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
@@ -204,7 +200,7 @@ def _write_csv(rows: list[dict[str, object]], output_path: Path) -> Path:
 def run_all_monte_carlo(
     results_dir: Path | None = None,
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
-    """Run full Experiment A1 (uniform + Gaussian control) and save CSV outputs."""
+    # Hem uniform hem Gaussian koşularını çalıştırıp ham ve özet CSV'leri kaydediyoruz.
     out_dir = results_dir or RESULTS_DIR
     rows = run_uniform_experiment() + run_gaussian_control()
     summary = summarize_monte_carlo(rows)
@@ -215,7 +211,6 @@ def run_all_monte_carlo(
 
 
 def main() -> None:
-    """CLI entry point for Experiment A1."""
     rows, summary = run_all_monte_carlo()
     print(f"Experiment A1 finished: {len(rows)} seed rows -> results/monte_carlo.csv")
     print(f"Summary table: {len(summary)} conditions -> results/monte_carlo_summary.csv\n")

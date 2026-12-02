@@ -88,7 +88,14 @@ def plot_curves(curves):
                     ax.set_title(f"Training seed {seed}")
         if method != "Grid Search":
             handles, labels = axes[0, 0].get_legend_handles_labels()
-            fig.legend(handles, labels, loc="outside lower center", ncol=4, frameon=False)
+            fig.legend(
+                handles,
+                labels,
+                loc="upper center",
+                bbox_to_anchor=(0.5, -0.012),
+                ncol=4,
+                frameon=False,
+            )
         fig.supxlabel("Scale oranı (s/s₀)" if method == "Grid Search" else "Tamamlanan güncelleme")
         fig.suptitle("Grid Search · 201 aday ve seçilen nokta" if method == "Grid Search"
                      else "GD ve Adam · adım kaybı ve üç başlangıcın en iyi kaybı")

@@ -1,8 +1,4 @@
-"""Generate report-ready figures for Experiment A1 (Monte Carlo) and A2 (YOLO26n baseline).
-
-Reads CSV tables produced by src/monte_carlo.py and src/baseline.py, and saves
-clean 300-DPI PNG figures under results/figures/.
-"""
+"""Deney A1 ve A2 CSV sonuçlarından rapor grafiklerini üretir."""
 
 from __future__ import annotations
 
@@ -19,7 +15,7 @@ from src.config import FIGURES_DIR, RESULTS_DIR
 from src.extract_weights import extract_selected_weights
 from src.quantizer import maxabs_scale, quantize, reconstruct
 
-# Clean academic plot defaults
+# Rapor ve sunumda temiz okunacak ortak grafik ayarları
 plt.rcParams.update(
     {
         "font.size": 10.5,
@@ -42,13 +38,12 @@ PURPLE = "#6D28D9"
 
 
 def _read_csv(path: Path) -> list[dict[str, str]]:
-    """Read a CSV file into a list of string dictionaries."""
     with path.open("r", encoding="utf-8", newline="") as fh:
         return list(csv.DictReader(fh))
 
 
 def plot_a1_error_histogram(out_dir: Path) -> Path:
-    """Plot empirical rounding error histogram vs theoretical Uniform(-s/2, s/2) density."""
+    # Kırpma yokken hatanın [-s/2, s/2] aralığında uniform (1/s yoğunluklu) dağıldığını gösteriyoruz.
     s = 0.01
     n_samples = 100_000
     rng = np.random.default_rng(0)
@@ -91,10 +86,10 @@ def plot_a1_mc_convergence(
     summary_rows: list[dict[str, str]],
     out_dir: Path,
 ) -> Path:
-    """Plot (left) relative MSE deviation vs N and (right) empirical vs theoretical MSE vs scale."""
+    # Sol panelde N arttıkça O(1/sqrt(N)) yakınsamasını, sağda farklı scale'lerin s²/12 eğrisini çiziyoruz.
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.5))
 
-    # Left: individual 5 seeds + mean relative MSE deviation vs N (4-bit, s=0.01)
+    # Log eksende negatif hata çubuğu oluşmasın diye 5 seed'i tekil nokta + ortalama çizgisiyle gösteriyoruz.
     raw_n = [
         r for r in raw_rows
         if r["experiment_type"] == "uniform" and int(r["bits"]) == 4 and abs(float(r["scale"]) - 0.01) < 1e-12
@@ -114,7 +109,7 @@ def plot_a1_mc_convergence(
     dev_mean = np.array([float(r["rel_mse_deviation_mean"]) * 100.0 for r in sub_n])
 
     ax1.plot(ns, dev_mean, "o-", color=BLUE, linewidth=2.2, markersize=7, zorder=4, label="5 seed ortalaması")
-    # Reference O(1/sqrt(N)) slope anchored at N=1000
+    # N=1000 noktasından başlayan teorik 1/sqrt(N) referans eğimi
     ref_line = dev_mean[0] * np.sqrt(ns[0] / ns)
     ax1.plot(ns, ref_line, "--", color=ORANGE, linewidth=1.8, label="Teorik O(1/√N) eğimi")
     ax1.set_xscale("log")
@@ -127,7 +122,7 @@ def plot_a1_mc_convergence(
     ax1.set_ylabel("Göreli MSE Sapması (%)")
     ax1.legend(frameon=True, framealpha=0.92)
 
-    # Right: theoretical vs empirical MSE across scales (N=100_000, 4-bit)
+    # Sağ panel: farklı scale değerlerinde ampirik MSE'nin teorik s²/12 eğrisine oturuşu
     sub_s = [
         r for r in summary_rows
         if r["experiment_type"] == "uniform" and int(r["bits"]) == 4 and int(r["n_samples"]) == 100_000
@@ -143,6 +138,7 @@ def plot_a1_mc_convergence(
     ax2.set_yscale("log")
     ax2.set_xticks(scales)
     ax2.set_xticklabels([f"{s:g}" for s in scales])
+    # Log eksendeki otomatik ara etiketler 0.005 ile çakışmasın diye kapatıyoruz.
     ax2.xaxis.set_minor_formatter(mticker.NullFormatter())
     ax2.set_title("Scale (s) Değerine Göre Teorik ve Ampirik MSE")
     ax2.set_xlabel("Ölçek Parametresi (s)")
@@ -157,7 +153,7 @@ def plot_a1_mc_convergence(
 
 
 def plot_a1_gaussian_clipping(summary_rows: list[dict[str, str]], out_dir: Path) -> Path:
-    """Compare Uniform vs Gaussian (sigma=0.03, 0.10) MSE/(s^2/12) ratio and clipping rate."""
+    # Uniform ve Gaussian (σ=0.03, 0.10) koşullarında s²/12'den sapma ve kırpma oranını yan yana kıyaslıyoruz.
     def _find(exp_type: str, bits: int, sigma: str) -> dict[str, str]:
         for r in summary_rows:
             if (
@@ -187,7 +183,7 @@ def plot_a1_gaussian_clipping(summary_rows: list[dict[str, str]], out_dir: Path)
     x = np.arange(len(labels))
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.7))
 
-    # Left: MSE / (s^2 / 12) on log scale
+    # Sol: MSE / (s²/12) oranı (340x farkı görmek için log ölçek)
     bars1 = ax1.bar(x, ratios, yerr=ratio_stds, capsize=4, color=colors, alpha=0.88, width=0.58)
     ax1.axhline(1.0, color=SLATE, linestyle="--", linewidth=1.4, label="Teorik oran = 1.0 (s²/12)")
     ax1.set_yscale("log")
@@ -200,7 +196,7 @@ def plot_a1_gaussian_clipping(summary_rows: list[dict[str, str]], out_dir: Path)
     for bar, val in zip(bars1, ratios):
         ax1.text(bar.get_x() + bar.get_width() / 2, val * 1.18, f"{val:.2f}x", ha="center", va="bottom", fontsize=9, fontweight="bold")
 
-    # Right: Clipped-code rate (%)
+    # Sağ: kırpılan kod oranı (%)
     bars2 = ax2.bar(x, clips, color=colors, alpha=0.88, width=0.58)
     ax2.set_ylim(0, 54)
     ax2.set_xticks(x)
@@ -218,7 +214,7 @@ def plot_a1_gaussian_clipping(summary_rows: list[dict[str, str]], out_dir: Path)
 
 
 def plot_a2_weight_reconstruction(out_dir: Path) -> Path:
-    """Plot original vs 4-bit and 8-bit reconstructed weights for representative layer (first, seed=0)."""
+    # Temsilci ilk katmanda (seed=0) 4-bit'in kaba basamakları ile 8-bit'in ince temsilini kıyaslıyoruz.
     extracted, _ = extract_selected_weights(allow_download=False)
     w = extracted[(0, "first")].astype(np.float64).ravel()
 
@@ -247,7 +243,7 @@ def plot_a2_weight_reconstruction(out_dir: Path) -> Path:
 
 
 def plot_a2_bit_comparison(baseline_summary: list[dict[str, str]], out_dir: Path) -> Path:
-    """Plot 4-bit vs 8-bit MSE (log) and SQNR (dB) across the 3 locked Conv layers (3-seed mean +/- std)."""
+    # 3 katmanda 4-bit ve 8-bit ham MSE (log) ile SQNR (dB) değerlerini 3-seed mean ± std olarak çiziyoruz.
     roles = ["first", "middle", "last"]
     role_labels = ["İlk Katman\n(model.0)", "Ortanca Katman\n(model.16...cv2)", "Son Katman\n(model.23.cv3.2.2)"]
     lookup = {(r["layer_role"], int(r["bits"])): r for r in baseline_summary}
@@ -256,7 +252,7 @@ def plot_a2_bit_comparison(baseline_summary: list[dict[str, str]], out_dir: Path
     width = 0.34
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.7))
 
-    # Left: MSE (log scale)
+    # Sol: ham MSE (katman büyüklükleri çok farklı olduğu için log eksen)
     mse4 = [float(lookup[(role, 4)]["mse_mean"]) for role in roles]
     mse4_s = [float(lookup[(role, 4)]["mse_std"]) for role in roles]
     mse8 = [float(lookup[(role, 8)]["mse_mean"]) for role in roles]
@@ -275,7 +271,7 @@ def plot_a2_bit_comparison(baseline_summary: list[dict[str, str]], out_dir: Path
         for bar, val in zip(bars, vals):
             ax1.text(bar.get_x() + bar.get_width() / 2, val * 1.35, f"{val:.1e}", ha="center", va="bottom", fontsize=8.3, fontweight="bold")
 
-    # Right: SQNR (dB)
+    # Sağ: SQNR (dB) — 4-bit'ten 8-bit'e ~25 dB artış beklenir
     sq4 = [float(lookup[(role, 4)]["sqnr_db_mean"]) for role in roles]
     sq4_s = [float(lookup[(role, 4)]["sqnr_db_std"]) for role in roles]
     sq8 = [float(lookup[(role, 8)]["sqnr_db_mean"]) for role in roles]
@@ -301,7 +297,7 @@ def plot_a2_bit_comparison(baseline_summary: list[dict[str, str]], out_dir: Path
 
 
 def plot_a2_layer_normalized_error(baseline_summary: list[dict[str, str]], out_dir: Path) -> Path:
-    """Plot scale-independent relative L2 error (%) per layer for 4-bit and 8-bit."""
+    # Katmanların ağırlık genlikleri 100 kat farklı olduğu için oransal kıyas adına göreli L2 çiziyoruz.
     roles = ["first", "middle", "last"]
     role_labels = [
         "İlk Katman\nmodel.0.conv.weight\n(max|w| ≈ 20.1)",
@@ -341,7 +337,7 @@ def plot_a2_layer_normalized_error(baseline_summary: list[dict[str, str]], out_d
 
 
 def generate_all_figures(results_dir: Path | None = None, figures_dir: Path | None = None) -> list[Path]:
-    """Generate all 6 Experiment A1/A2 figures and return their file paths."""
+    # Tüm A1 ve A2 grafiklerini tek çağrıda üretip dosya yollarını döndürüyoruz.
     r_dir = results_dir or RESULTS_DIR
     f_dir = figures_dir or FIGURES_DIR
     f_dir.mkdir(parents=True, exist_ok=True)
@@ -361,7 +357,6 @@ def generate_all_figures(results_dir: Path | None = None, figures_dir: Path | No
 
 
 def main() -> None:
-    """CLI entry point for generating Experiment A figures."""
     paths = generate_all_figures()
     print(f"Generated {len(paths)} figures:")
     for p in paths:

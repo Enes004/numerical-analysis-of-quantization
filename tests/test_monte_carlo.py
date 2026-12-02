@@ -1,4 +1,4 @@
-"""Unit tests for Experiment A1 (Monte Carlo) and Experiment A2 (YOLO26n baseline)."""
+"""Deney A1 (Monte Carlo) ve Deney A2 (YOLO26n baseline) birim testleri."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from src.monte_carlo import (
 
 
 def test_monte_carlo_reproducibility() -> None:
-    """Fixed seeds must produce identical uniform and Gaussian Monte Carlo results."""
+    # Aynı seed verildiğinde hem uniform hem Gaussian koşuları birebir aynı sonucu vermeli.
     u1 = run_uniform_experiment(scales=(0.01,), sample_sizes=(1_000,), seeds=(0, 1), bit_widths=(4,))
     u2 = run_uniform_experiment(scales=(0.01,), sample_sizes=(1_000,), seeds=(0, 1), bit_widths=(4,))
     for r1, r2 in zip(u1, u2):
@@ -28,7 +28,7 @@ def test_monte_carlo_reproducibility() -> None:
 
 
 def test_uniform_unclipped_matches_s2_over_12() -> None:
-    """Uniform(-6.5s, 6.5s) has zero clipping and empirical MSE close to s^2/12."""
+    # Uniform(-6.5s, 6.5s) aralığında clipping 0 olmalı ve ampirik MSE s²/12'ye çok yakın çıkmalı.
     rows = run_uniform_experiment(
         scales=(0.01,),
         sample_sizes=(100_000,),
@@ -40,14 +40,14 @@ def test_uniform_unclipped_matches_s2_over_12() -> None:
         assert math.isnan(float(r["clipped_mse"]))
         assert float(r["rel_mse_deviation"]) < 0.03
 
-    # Paired 4-bit and 8-bit draws must yield identical unclipped MSE
+    # Kırpma olmadığı için aynı çekimde 4-bit ve 8-bit birebir aynı MSE vermeli.
     by_seed = {(r["seed"], r["bits"]): r["empirical_mse"] for r in rows}
     for seed in (0, 1, 2):
         assert by_seed[(seed, 4)] == by_seed[(seed, 8)]
 
 
 def test_gaussian_clipping_divergence_between_4bit_and_8bit() -> None:
-    """At s=0.01 and sigma=0.10, 4-bit clips heavily while 8-bit stays near s^2/12."""
+    # s=0.01, sigma=0.10 iken 4-bit yoğun kırpma yüzünden teoriden kopmalı, 8-bit s²/12'de kalmalı.
     rows = run_gaussian_control(
         scale=0.01,
         sigmas=(0.10,),
@@ -68,7 +68,7 @@ def test_gaussian_clipping_divergence_between_4bit_and_8bit() -> None:
 
 
 def test_monte_carlo_summary_aggregation() -> None:
-    """Summary table averages across seeds with finite sample std (ddof=1)."""
+    # 5 seed özetinde örneklem standart sapması (ddof=1) pozitif ve sonlu çıkmalı.
     rows = run_uniform_experiment(
         scales=(0.01,),
         sample_sizes=(1_000,),
@@ -83,7 +83,7 @@ def test_monte_carlo_summary_aggregation() -> None:
 
 
 def test_baseline_a2_produces_18_conditions_and_8bit_beats_4bit() -> None:
-    """A2 produces 18 rows (3 seeds x 3 layers x 2 bits) with 8-bit < 4-bit error."""
+    # A2 tam 18 koşul üretmeli, max-abs'ta clipping 0 olmalı ve her koşulda 8-bit 4-bit'ten iyi çıkmalı.
     rows, summary, _ = run_baseline_experiment(allow_download=False)
     assert len(rows) == 18
     assert len(summary) == 6

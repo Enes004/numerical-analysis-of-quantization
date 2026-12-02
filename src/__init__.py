@@ -1,1 +1,1 @@
-"""Core package for MAT353 numerical analysis of neural network quantization."""
+"""MAT353 nicemleme hatası ve ölçek optimizasyonu ana paketi."""

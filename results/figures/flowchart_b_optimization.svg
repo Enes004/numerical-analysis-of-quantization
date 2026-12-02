@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="980" viewBox="0 0 880 980">
+  <defs>
+    <filter id="shadow" x="-5%" y="-8%" width="110%" height="122%">
+      <feDropShadow dx="0" dy="2" stdDeviation="3.5" flood-color="#0F172A" flood-opacity="0.10"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1.5 L 10.5 6 L 1 10.5 z" fill="#334155"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1.5 L 10.5 6 L 1 10.5 z" fill="#0284C7"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1.5 L 10.5 6 L 1 10.5 z" fill="#059669"/>
+    </marker>
+    <marker id="arrowOrange" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 1 1.5 L 10.5 6 L 1 10.5 z" fill="#EA580C"/>
+    </marker>
+    <style>
+      text { font-family: "DejaVu Sans", "Liberation Sans", Arial, sans-serif; }
+    </style>
+  </defs>
+
+  <rect width="880" height="980" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text x="440" y="38" text-anchor="middle" fill="#0F172A" font-size="19" font-weight="700">Akış Diyagramı B — Ölçek (Scale) Optimizasyonu</text>
+  <text x="440" y="60" text-anchor="middle" fill="#64748B" font-size="12.5">Deney B: Grid Search, Gradyan İnişi (GD) ve Adam (18 YOLO26n Koşulu)</text>
+
+  <!-- ================= ARROWS ================= -->
+  <!-- Start -> Baseline -->
+  <line x1="440" y1="126" x2="440" y2="154" stroke="#334155" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <!-- Baseline -> Decision -->
+  <line x1="440" y1="224" x2="440" y2="254" stroke="#334155" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- Decision -> Left (Grid Search) -->
+  <path d="M 332 288 L 220 288 L 220 342" fill="none" stroke="#0284C7" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+  <!-- Decision -> Right (GD / Adam) -->
+  <path d="M 548 288 L 635 288 L 635 342" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+
+  <!-- Left branch: Grid1 -> Grid2 -> Merge -->
+  <line x1="220" y1="416" x2="220" y2="452" stroke="#0284C7" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+  <path d="M 220 526 L 220 742 L 405 742 L 405 762" fill="none" stroke="#0284C7" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Right branch: Init -> Eval -> Update -> Budget Check -->
+  <line x1="635" y1="416" x2="635" y2="450" stroke="#059669" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+  <line x1="635" y1="524" x2="635" y2="558" stroke="#059669" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+  <line x1="635" y1="632" x2="635" y2="664" stroke="#059669" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+
+  <!-- Loop back: Budget Check (No) -> Eval -->
+  <path d="M 762 696 L 838 696 L 838 487 L 798 487" fill="none" stroke="#EA580C" stroke-width="2.2" marker-end="url(#arrowOrange)"/>
+
+  <!-- Budget Check (Yes) -> Merge -->
+  <path d="M 635 726 L 635 742 L 475 742 L 475 762" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#arrowGreen)"/>
+
+  <!-- Merge -> Outputs -> End -->
+  <line x1="440" y1="830" x2="440" y2="854" stroke="#334155" stroke-width="2.2" marker-end="url(#arrow)"/>
+  <line x1="440" y1="908" x2="440" y2="926" stroke="#334155" stroke-width="2.2" marker-end="url(#arrow)"/>
+
+  <!-- ================= NODES ================= -->
+
+  <!-- 1. Start -->
+  <g filter="url(#shadow)">
+    <rect x="275" y="80" width="330" height="46" rx="23" fill="#059669"/>
+    <text x="440" y="109" text-anchor="middle" fill="#FFFFFF" font-size="14.5" font-weight="700">Başla: Ağırlıklar (w) ve Bit Sayısı (b)</text>
+  </g>
+
+  <!-- 2. Baseline -->
+  <g filter="url(#shadow)">
+    <rect x="130" y="156" width="620" height="68" rx="10" fill="#F0FDF4" stroke="#059669" stroke-width="1.8"/>
+    <text x="440" y="184" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">1. Max-Abs Baseline Ölçeğini ve Kaybını Hesapla</text>
+    <text x="440" y="207" text-anchor="middle" fill="#334155" font-size="12.5">s₀ = max(|w|) / Q,  J(s₀) = MSE(w, s₀)   (J(s₀) = 0 ise optimum hazır, s₀ döndür)</text>
+  </g>
+
+  <!-- 3. Method Decision Pill -->
+  <g filter="url(#shadow)">
+    <rect x="332" y="258" width="216" height="60" rx="30" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+    <text x="440" y="285" text-anchor="middle" fill="#92400E" font-size="13.5" font-weight="700">2. Yöntem Seçimi</text>
+    <text x="440" y="304" text-anchor="middle" fill="#78350F" font-size="11.5">Grid Search / GD / Adam</text>
+  </g>
+
+  <!-- Branch Labels -->
+  <rect x="165" y="275" width="110" height="24" rx="12" fill="#E0F2FE" stroke="#0284C7" stroke-width="1.2"/>
+  <text x="220" y="291" text-anchor="middle" fill="#0369A1" font-size="11.5" font-weight="700">Grid Search</text>
+
+  <rect x="572" y="275" width="126" height="24" rx="12" fill="#D1FAE5" stroke="#059669" stroke-width="1.2"/>
+  <text x="635" y="291" text-anchor="middle" fill="#047857" font-size="11.5" font-weight="700">GD veya Adam</text>
+
+  <!-- LEFT BRANCH: GRID SEARCH -->
+  <g filter="url(#shadow)">
+    <rect x="60" y="346" width="320" height="70" rx="10" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.8"/>
+    <text x="220" y="374" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">3A. 201 Aday Ölçek Üret</text>
+    <text x="220" y="396" text-anchor="middle" fill="#334155" font-size="12">s ∈ [0.05·s₀, 1.50·s₀] eşit aralıklı</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="60" y="456" width="320" height="70" rx="10" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.8"/>
+    <text x="220" y="484" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">4A. Her Aday İçin Gerçek J(s)</text>
+    <text x="220" y="506" text-anchor="middle" fill="#334155" font-size="12">Tek tek değerlendir (O(GN), bellek O(N))</text>
+  </g>
+
+  <!-- RIGHT BRANCH: GD / ADAM -->
+  <g filter="url(#shadow)">
+    <rect x="475" y="346" width="320" height="70" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+    <text x="635" y="374" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">3B. Log-Scale &amp; Pilot LR Başlat</text>
+    <text x="635" y="396" text-anchor="middle" fill="#334155" font-size="12">t₀ = ln(r), r ∈ {0.25, 0.65, 1.0} · pilot LR</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="475" y="454" width="320" height="70" rx="10" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.8"/>
+    <text x="635" y="481" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">4B. Quantize, Kayıp ve Parça Türevi</text>
+    <text x="635" y="503" text-anchor="middle" fill="#7C2D12" font-size="11.8">s = s₀·e^t · L = J(s)/J(s₀) · g = dL/dt</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="475" y="562" width="320" height="70" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
+    <text x="635" y="589" text-anchor="middle" fill="#0F172A" font-size="13.5" font-weight="700">5B. Güncelle, Sınırla &amp; Kaydet</text>
+    <text x="635" y="611" text-anchor="middle" fill="#334155" font-size="11.8">GD/Adam adımı → t ∈ [ln(0.05), ln(1.50)]</text>
+  </g>
+
+  <!-- Budget check pill -->
+  <g filter="url(#shadow)">
+    <rect x="508" y="668" width="254" height="56" rx="28" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8"/>
+    <text x="635" y="693" text-anchor="middle" fill="#92400E" font-size="13" font-weight="700">100 Güncelleme Bitti mi?</text>
+    <text x="635" y="712" text-anchor="middle" fill="#78350F" font-size="11">(Sabit bütçe · 101 kayıt noktası)</text>
+  </g>
+
+  <!-- Loop labels -->
+  <rect x="807" y="576" width="60" height="24" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.2"/>
+  <text x="837" y="592" text-anchor="middle" fill="#C2410C" font-size="11.5" font-weight="700">Hayır</text>
+
+  <rect x="525" y="728" width="56" height="22" rx="11" fill="#D1FAE5" stroke="#059669" stroke-width="1.2"/>
+  <text x="553" y="743" text-anchor="middle" fill="#047857" font-size="11" font-weight="700">Evet</text>
+
+  <!-- MERGE NODE -->
+  <g filter="url(#shadow)">
+    <rect x="120" y="766" width="640" height="64" rx="10" fill="#F5F3FF" stroke="#6D28D9" stroke-width="1.8"/>
+    <text x="440" y="793" text-anchor="middle" fill="#0F172A" font-size="14" font-weight="700">6. En İyi (best_scale) ve Son (final_scale) Ölçeği Karşılaştır</text>
+    <text x="440" y="815" text-anchor="middle" fill="#4C1D95" font-size="12.2">MaxAbs'a göre MSE azalması (%), SQNR, clipping oranı, değerlendirme sayısı &amp; 3 seed mean ± std</text>
+  </g>
+
+  <!-- OUTPUTS NODE -->
+  <g filter="url(#shadow)">
+    <rect x="135" y="856" width="610" height="50" rx="10" fill="#F8FAFC" stroke="#475569" stroke-width="1.6"/>
+    <text x="440" y="886" text-anchor="middle" fill="#0F172A" font-size="12.8" font-weight="600">Çıktılar: optimization.csv · convergence.csv · pilot_config.json · 4 grafik</text>
+  </g>
+
+  <!-- END -->
+  <g filter="url(#shadow)">
+    <rect x="330" y="928" width="220" height="40" rx="20" fill="#0F172A"/>
+    <text x="440" y="953" text-anchor="middle" fill="#FFFFFF" font-size="14.5" font-weight="700">Bitir</text>
+  </g>
+</svg>

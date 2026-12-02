@@ -1,1 +1,1 @@
-"""Unit test suite for MAT353 quantization and scale optimization modules."""
+"""MAT353 nicemleme ve optimizasyon birim testleri."""

@@ -1,23 +1,18 @@
-"""Locked project constants and model references for MAT353 quantization analysis.
-
-This module serves as the single source of truth shared between Experiment A
-(quantization, Monte Carlo, YOLO26n baseline) and Experiment B (scale
-optimization via Grid Search, Gradient Descent, and Adam).
-"""
+"""Deney A ve Deney B'nin ortak kullandığı sabitler ve model referansları."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
 
-# Repository paths
+# Repo içi klasör yolları
 REPO_ROOT: Path = Path(__file__).resolve().parents[1]
 MODELS_DIR: Path = REPO_ROOT / "models"
 RESULTS_DIR: Path = REPO_ROOT / "results"
 FIGURES_DIR: Path = RESULTS_DIR / "figures"
 DOCS_DIR: Path = REPO_ROOT / "docs"
 
-# Pinned public CV repository source (read-only reference; never modified)
+# Önceki CV reposundaki sabit commit referansı (o repoda hiç değişiklik yapmıyoruz)
 CV_REPO_SLUG: str = "Enes004/traffic-sign-edge-ai"
 CV_REPO_COMMIT: str = "b5cba4cdbb4120752fc082634dc7a7eee84a4910"
 CV_RAW_BASE_URL: str = (
@@ -27,8 +22,7 @@ CV_RAW_BASE_URL: str = (
 
 @dataclass(frozen=True)
 class ModelSpec:
-    """Verified metadata for a trained FP32 YOLO26n ONNX model."""
-
+    # Her FP32 YOLO26n ONNX modelinin dosya boyutu ve SHA-256 doğrulama bilgisi
     seed: int
     filename: str
     size_bytes: int
@@ -36,12 +30,11 @@ class ModelSpec:
 
     @property
     def raw_url(self) -> str:
-        """Return the pinned GitHub raw download URL for this model."""
+        # Colab'da yerelde yoksa sabit commit'ten doğrudan indirmek için ham URL
         return f"{CV_RAW_BASE_URL}/models/{self.filename}"
 
     @property
     def local_path(self) -> Path:
-        """Return the default local cache path inside this repository."""
         return MODELS_DIR / self.filename
 
 
@@ -66,10 +59,9 @@ MODEL_SPECS: tuple[ModelSpec, ...] = (
     ),
 )
 
-# Deterministic Conv weight selection rule (102 4D Conv weight initializers in graph order):
-#   first  = 0
-#   middle = len(conv_names) // 2 = 51  (twin 1x1 conv with idx=50, both [16, 32, 1, 1], 512 params)
-#   last   = len(conv_names) - 1  = 101
+# Graf sırasındaki 102 tane 4D Conv katmanından sonuçlara bakmadan üç tanesini seçiyoruz:
+# ilk = 0, ortanca = 102 // 2 = 51 (50 ile aynı blokta ikiz katman), son = 101.
+# Sıra numarası karışmasın diye tam ONNX tensor adlarını da kilitliyoruz.
 EXPECTED_CONV_COUNT: int = 102
 SELECTED_LAYERS: dict[str, dict[str, object]] = {
     "first": {
@@ -98,11 +90,11 @@ SELECTED_LAYERS: dict[str, dict[str, object]] = {
     },
 }
 
-# Shared quantization and experiment parameters
+# Ortak bit genişlikleri ve eğitim tohumları (3 seed x 3 katman x 2 bit = 18 koşul)
 BIT_WIDTHS: tuple[int, ...] = (4, 8)
 MODEL_SEEDS: tuple[int, ...] = (0, 1, 2)
 
-# Experiment A1: Monte Carlo uniform & Gaussian/clipping control
+# Deney A1: Monte Carlo (uniform) ve Gaussian/clipping kontrol ayarları
 MC_SCALES: tuple[float, ...] = (0.005, 0.01, 0.02)
 MC_SAMPLE_SIZES: tuple[int, ...] = (1_000, 10_000, 100_000)
 MC_SEEDS: tuple[int, ...] = (0, 1, 2, 3, 4)
@@ -110,12 +102,12 @@ MC_GAUSSIAN_SCALE: float = 0.01
 MC_GAUSSIAN_SIGMAS: tuple[float, ...] = (0.03, 0.10)
 MC_GAUSSIAN_N: int = 100_000
 
-# Experiment B: Scale optimization (Grid Search, GD, Adam)
+# Deney B: Grid Search, GD ve Adam ortak arama sınırları ve hiperparametreleri
 OPT_SCALE_RATIO_MIN: float = 0.05
 OPT_SCALE_RATIO_MAX: float = 1.50
 OPT_GRID_CANDIDATES: int = 201
 OPT_START_RATIOS: tuple[float, ...] = (0.25, 0.65, 1.0)
-OPT_FIXED_UPDATES: int = 100  # 101 recorded states including initial t=0
+OPT_FIXED_UPDATES: int = 100  # t=0 başlangıcı dahil 101 kayıt noktası
 PILOT_GD_LRS: tuple[float, ...] = (0.01, 0.1, 1.0, 10.0)
 PILOT_ADAM_LRS: tuple[float, ...] = (0.005, 0.02, 0.05)
 ADAM_BETA1: float = 0.9

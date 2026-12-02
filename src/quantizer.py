@@ -1,8 +1,4 @@
-"""Signed symmetric per-tensor uniform quantization and FP64 error metrics.
-
-Shared core module for MAT353 Experiment A (Monte Carlo & YOLO26n baseline)
-and Experiment B (scale optimization).
-"""
+"""Simetrik per-tensor nicemleme (quantization) ve FP64 hata metrikleri."""
 
 from __future__ import annotations
 
@@ -12,14 +8,14 @@ import numpy as np
 
 
 def _validate_bits(bits: int) -> int:
-    """Validate bit-width (4-bit or 8-bit simulation stored in int8)."""
+    # Bu projede yalnızca 4-bit ve 8-bit simetrik temsili inceliyoruz.
     if isinstance(bits, bool) or not isinstance(bits, int) or bits not in (4, 8):
         raise ValueError(f"bits must be 4 or 8, got {bits!r}")
     return bits
 
 
 def _validate_scale(scale: float) -> float:
-    """Validate that quantization scale s is finite and strictly positive."""
+    # Bölme hatası veya anlamsız ölçek olmasın diye scale pozitif ve sonlu olmalı.
     s = float(scale)
     if not math.isfinite(s) or s <= 0.0:
         raise ValueError(f"scale must be finite and > 0, got {scale!r}")
@@ -27,7 +23,7 @@ def _validate_scale(scale: float) -> float:
 
 
 def _to_fp64_array(values: np.ndarray) -> np.ndarray:
-    """Convert input to a non-empty finite float64 NumPy array."""
+    # Ağırlıklar FP32 kaynaklı olsa da yuvarlama birikmesin diye FP64'te hesaplıyoruz.
     arr = np.asarray(values, dtype=np.float64)
     if arr.size == 0:
         raise ValueError("weights array must not be empty")
@@ -37,17 +33,14 @@ def _to_fp64_array(values: np.ndarray) -> np.ndarray:
 
 
 def max_int_code(bits: int) -> int:
-    """Return symmetric integer bound Q = 2^(b-1) - 1 (7 for 4-bit, 127 for 8-bit)."""
+    # Sıfırın etrafı simetrik kalsın diye Q = 2^(b-1) - 1 alıyoruz (4-bit: 7, 8-bit: 127).
     b = _validate_bits(bits)
     return (1 << (b - 1)) - 1
 
 
 def quantize(weights: np.ndarray, bits: int, scale: float) -> np.ndarray:
-    """Map weights to signed symmetric integer codes in [-Q, Q].
-
-    Formula: q = clip(rint(w / s), -Q, Q), using nearest ties-to-even rounding.
-    4-bit codes are stored in int8 as a floating-point simulation (not INT4 packing).
-    """
+    # q = clip(rint(w / s), -Q, Q). np.rint tam yarım değerleri çift tam sayıya yuvarlar.
+    # 4-bit kodları da simülasyon amaçlı int8 dizisinde tutuyoruz, gerçek 4-bit paketleme değil.
     w = _to_fp64_array(weights)
     q_max = max_int_code(bits)
     s = _validate_scale(scale)
@@ -58,7 +51,7 @@ def quantize(weights: np.ndarray, bits: int, scale: float) -> np.ndarray:
 
 
 def reconstruct(codes: np.ndarray, scale: float) -> np.ndarray:
-    """Dequantize integer codes back to FP64 weights: w_hat = s * q."""
+    # Tam sayı kodları scale ile geri çarparak yaklaşık ağırlıkları elde ediyoruz (w_hat = s * q).
     s = _validate_scale(scale)
     q = np.asarray(codes, dtype=np.float64)
     if q.size == 0:
@@ -69,10 +62,8 @@ def reconstruct(codes: np.ndarray, scale: float) -> np.ndarray:
 
 
 def maxabs_scale(weights: np.ndarray, bits: int, default_scale: float = 1.0) -> float:
-    """Compute max-abs baseline scale s0 = max(|w|) / Q.
-
-    For an all-zero tensor, returns a positive default scale to avoid division by zero.
-    """
+    # En büyük ağırlığı tam Q sınırına oturtan standart başlangıç ölçeği: s0 = max(|w|) / Q.
+    # Tüm ağırlıklar sıfırsa sıfıra bölme hatası olmasın diye pozitif varsayılan ölçek dönüyoruz.
     w = _to_fp64_array(weights)
     q_max = max_int_code(bits)
     _validate_scale(default_scale)
@@ -84,7 +75,7 @@ def maxabs_scale(weights: np.ndarray, bits: int, default_scale: float = 1.0) -> 
 
 
 def clipped_code_rate(weights: np.ndarray, bits: int, scale: float) -> float:
-    """Return fraction of elements whose pre-clip rounded code exceeds [-Q, Q]."""
+    # Kırpma (clip) öncesi yuvarlanmış tam sayı kodların [-Q, Q] dışına taşma oranı.
     w = _to_fp64_array(weights)
     q_max = max_int_code(bits)
     s = _validate_scale(scale)
@@ -99,12 +90,7 @@ def error_metrics(
     bits: int | None = None,
     scale: float | None = None,
 ) -> dict[str, float]:
-    """Compute FP64 reconstruction error metrics between weights and reconstructed.
-
-    Edge cases:
-    - All-zero weights (zero signal energy): relative_L2 and SQNR_dB are NaN.
-    - Non-zero weights with zero error: SQNR_dB is +inf.
-    """
+    # İşaretli hata e = w_hat - w üzerinden MSE, MAE, RMSE, göreli L2 ve SQNR hesaplıyoruz.
     w = _to_fp64_array(weights)
     w_hat = _to_fp64_array(reconstructed)
     if w.shape != w_hat.shape:
@@ -119,6 +105,8 @@ def error_metrics(
     signal_energy = float(np.sum(w ** 2))
     error_energy = float(np.sum(err ** 2))
 
+    # Tümü sıfır tensörde sinyal enerjisi 0 olduğundan oransal metrikler tanımsız (NaN).
+    # Hata sıfırsa SQNR teorik olarak sonsuz (+inf) olur.
     if signal_energy == 0.0:
         relative_l2 = float("nan")
         sqnr_db = float("nan")
@@ -142,7 +130,7 @@ def error_metrics(
 
 
 def objective(weights: np.ndarray, bits: int, scale: float) -> float:
-    """Compute reconstruction MSE objective J(s) = mean((s * q(w, s) - w)^2)."""
+    # Optimizasyonda küçültmek istediğimiz amaç fonksiyonu: J(s) = mean((s*q - w)^2).
     w = _to_fp64_array(weights)
     codes = quantize(w, bits, scale)
     w_hat = reconstruct(codes, scale)

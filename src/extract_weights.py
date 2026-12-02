@@ -1,8 +1,4 @@
-"""Extract and verify selected YOLO26n Conv weights from FP32 ONNX models.
-
-Reads cached ONNX files under models/ or downloads them from the pinned public
-CV repository commit (verified by byte size and SHA-256).
-"""
+"""YOLO26n FP32 ONNX modellerini doğrulayıp seçili Conv ağırlıklarını çıkarır."""
 
 from __future__ import annotations
 
@@ -25,7 +21,7 @@ from src.config import (
 
 
 def file_sha256(path: Path) -> str:
-    """Compute SHA-256 hex digest of a file."""
+    # Büyük model dosyalarını parça parça okuyup SHA-256 özetini çıkarıyoruz.
     digest = hashlib.sha256()
     with path.open("rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
@@ -34,7 +30,7 @@ def file_sha256(path: Path) -> str:
 
 
 def ensure_model_file(spec: ModelSpec, allow_download: bool = True) -> Path:
-    """Return verified local ONNX path, downloading from pinned commit if missing."""
+    # Model yerelde yoksa sabit public CV commit'inden indiriyoruz (Colab için gerekli).
     path = spec.local_path
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -45,7 +41,7 @@ def ensure_model_file(spec: ModelSpec, allow_download: bool = True) -> Path:
         urllib.request.urlretrieve(spec.raw_url, tmp_path)
         tmp_path.replace(path)
 
-    # Guard against truncated downloads, HTML error pages, or Git LFS pointers
+    # Bozuk indirme, HTML hata sayfası veya Git LFS pointer dosyalarını boyut ve hash ile eliyoruz.
     actual_size = path.stat().st_size
     if actual_size != spec.size_bytes:
         raise ValueError(
@@ -62,7 +58,8 @@ def ensure_model_file(spec: ModelSpec, allow_download: bool = True) -> Path:
 
 
 def list_conv_weights(model_path: Path) -> list[tuple[str, str, np.ndarray]]:
-    """Return 4D Conv weights in ONNX graph order as (node_name, weight_name, array)."""
+    # ONNX grafındaki düğümleri sırayla gezip tekrar etmeyen 4D Conv ağırlıklarını topluyoruz.
+    # Conv düğümünün ikinci girdisi (input[1]) filtre ağırlık tensörüdür, bias dahil değildir.
     model = onnx.load(str(model_path))
     initializers = {init.name: init for init in model.graph.initializer}
 
@@ -89,7 +86,7 @@ def list_conv_weights(model_path: Path) -> list[tuple[str, str, np.ndarray]]:
 def extract_selected_weights(
     allow_download: bool = True,
 ) -> tuple[dict[tuple[int, str], np.ndarray], list[dict[str, object]]]:
-    """Extract the 3 locked Conv layers across all 3 seeds and build manifest rows."""
+    # 3 seed modelinde kilitli 3 Conv katmanını çıkarıp manifest tablosunu hazırlıyoruz.
     extracted: dict[tuple[int, str], np.ndarray] = {}
     manifest_rows: list[dict[str, object]] = []
 
@@ -106,7 +103,7 @@ def extract_selected_weights(
             idx = int(expected["index"])
             node_name, weight_name, arr = convs[idx]
 
-            # Cross-check exact tensor name, node name, and shape across every seed
+            # Üç seed arasında katman adı, düğüm adı ve shape birebir aynı mı kontrol ediyoruz.
             if weight_name != expected["weight_name"]:
                 raise ValueError(
                     f"seed={spec.seed} {role}: expected {expected['weight_name']}, got {weight_name}"
@@ -151,7 +148,7 @@ def write_manifest_csv(
     manifest_rows: list[dict[str, object]],
     output_path: Path | None = None,
 ) -> Path:
-    """Save extracted layer metadata to results/weights_manifest.csv."""
+    # Çıkarılan 9 tensörün istatistik ve hash özetini CSV'ye yazıyoruz.
     out = output_path or (RESULTS_DIR / "weights_manifest.csv")
     out.parent.mkdir(parents=True, exist_ok=True)
 
@@ -164,7 +161,6 @@ def write_manifest_csv(
 
 
 def main() -> None:
-    """Verify all 3 ONNX models, extract 9 weight tensors, and write manifest CSV."""
     extracted, rows = extract_selected_weights(allow_download=True)
     out_path = write_manifest_csv(rows)
     print(f"Verified {len(MODEL_SPECS)} models and extracted {len(extracted)} Conv tensors.")
